@@ -129,6 +129,10 @@ export async function getContentMember() {
     ? { uid: auth.currentUser.uid, ...snap.data() } : null;
 }
 
+export function getContentIdentity() {
+  return ready && auth.currentUser ? { uid: auth.currentUser.uid, anonymous: auth.currentUser.isAnonymous } : null;
+}
+
 export async function signInContentMember(email, password) {
   if (!ready) throw new Error('Firebaseに接続できません。');
   await firebase.authMod.signInWithEmailAndPassword(auth, email, password);
@@ -198,22 +202,27 @@ export async function removeContentComment(id) {
   await firebase.storeMod.updateDoc(roomDoc('contentComments', id), { deletedAt: firebase.storeMod.serverTimestamp(), updatedAt: firebase.storeMod.serverTimestamp() });
 }
 
-export async function addContentProposal(values, member) {
-  requireContentMember();
+export async function addContentProposal(values, authorName) {
+  const uid = requireContentIdentity();
   const store = firebase.storeMod;
   await store.addDoc(roomCollection('contentTypes'), {
-    ...values, category: 'community', priority: '提案', createdBy: member.uid,
-    authorName: member.displayName, createdAt: store.serverTimestamp(),
+    ...values, category: 'community', priority: '提案', createdBy: uid,
+    authorName, createdAt: store.serverTimestamp(),
     updatedAt: store.serverTimestamp(), deletedAt: null
   });
 }
 
 export async function editContentType(id, values) {
-  requireContentMember();
+  requireContentIdentity();
   await firebase.storeMod.updateDoc(roomDoc('contentTypes', id), { ...values, updatedAt: firebase.storeMod.serverTimestamp() });
 }
 
 export async function archiveContentType(id) {
-  requireContentMember();
+  requireContentIdentity();
   await firebase.storeMod.updateDoc(roomDoc('contentTypes', id), { deletedAt: firebase.storeMod.serverTimestamp(), updatedAt: firebase.storeMod.serverTimestamp() });
+}
+
+function requireContentIdentity() {
+  if (!ready || !auth.currentUser) throw new Error('Firebaseに接続できません。');
+  return auth.currentUser.uid;
 }

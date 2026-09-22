@@ -31,7 +31,7 @@ service cloud.firestore {
     }
     match /rooms/{roomId}/contentTypes/{contentId} {
       allow read: if true;
-      allow create: if isMember(roomId) && validContentType(request.resource.data)
+      allow create: if request.auth != null && validContentType(request.resource.data)
                     && request.resource.data.createdBy == request.auth.uid
                     && request.resource.data.createdAt == request.time
                     && request.resource.data.updatedAt == request.time
@@ -39,12 +39,12 @@ service cloud.firestore {
                     && ((request.resource.data.category == 'community'
                          && !(contentId in ['festival-announcement','stage-band-introduction','timetable','venue-guide','flyer-and-parka','countdown','staff-introduction','festival-recap','performance-clips','harmoq-acappella-introduction','important-info-teaser','rehearsal-behind-scenes'])
                          && request.resource.data.priority == '提案'
-                         && request.resource.data.authorName == get(memberPath(roomId)).data.displayName)
+                         && request.resource.data.authorName.size() > 0)
                         || (isAdmin(roomId)
                             && contentId in ['festival-announcement','stage-band-introduction','timetable','venue-guide','flyer-and-parka','countdown','staff-introduction','festival-recap','performance-clips','harmoq-acappella-introduction','important-info-teaser','rehearsal-behind-scenes']
                             && request.resource.data.category in ['traditional','new']
                             && request.resource.data.authorName == 'HarmoQ広報'));
-      allow update: if isMember(roomId) && validContentType(request.resource.data)
+      allow update: if request.auth != null && validContentType(request.resource.data)
                     && resource.data.deletedAt == null
                     && request.resource.data.createdBy == resource.data.createdBy
                     && request.resource.data.createdAt == resource.data.createdAt

@@ -5,7 +5,7 @@ A static, GitHub-Pages-ready workspace for the festival publicity team.
 ## What is included
 
 - **PLAN / DOCS** — turn plans and handover information into clean visual pages instead of dumping files into a folder.
-- **CONTENT TYPES** — member-authenticated voting, comments and proposals in a new Plan subtab, stored in Firestore.
+- **CONTENT TYPES** — account-free proposals plus member-authenticated voting and comments in a new Plan subtab, stored in Firestore.
 - **IDEA WALL** — fast member submissions with category filtering.
 - **MINDMAP** — draggable nodes; add children, edit, delete, and reorganize ideas.
 - **DECISIONS** — a short log of what was actually decided.
