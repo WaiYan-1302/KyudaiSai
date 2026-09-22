@@ -11,6 +11,7 @@ let activeTimeline = null;
 let activeZoomPoll = null;
 let zoomPollUsesCloud = false;
 let zoomDraftChoices = {};
+let zoomDrag = null;
 let saveMapTimer = null;
 let currentLang = 'ja';
 let guideStep = 0;
@@ -43,7 +44,8 @@ const UI = {
     noDecisions: 'まだ決定事項はありません。', updated: '更新', guideTitle: 'NOTEBOOK GUIDE', guideNext: '次へ →', guideRestart: '最初へ ↺', guideHide: 'ガイドを隠す', guideShow: '💡 使い方ガイドを表示',
     guideSteps: ['ここは、思いつきを気軽に持ち寄る場所だよ。完成していなくても大丈夫！', '左のフォームにタイトルと内容を書いて、「アイデアを投稿」を押してね。名前は空欄でもOK。', '「絞り込み」を使うと、SNSや動画などカテゴリー別にアイデアを見られるよ。', 'まずは小さなひらめきから。みんなのアイデアを組み合わせて、HarmoQへ会いに行くきっかけを届けよう！'],
     planGuideSteps: ['ここは、九大祭広報の方針や資料をまとめて読む場所だよ。', '左の一覧から読みたいページを選ぶと、右側に内容が表示されるよ。', 'まずは「広報プラン」を開いて、今の方向性・投稿案・スケジュールを確認してね。', '内容はまだ相談中。気づいたことや提案があれば、アイデアタブで共有しよう！'],
-    zoomGuideTitle: 'ZOOM 日程ガイド', zoomGuideShow: '💡 Zoom日程ガイドを表示', zoomGuideSteps: ['まず名前を入力してね。名前がないと回答は保存できないよ！', '各候補時間で、参加できるなら「○」、参加できないなら「×」、まだ分からないなら「?」を選んでね。', '全部選んだら「回答を保存」を押そう。みんなの回答表ですぐ確認できるよ。', '回答を変えたいときは、自分の名前の「編集」を押せばいつでも更新できるよ！'],
+    zoomGuideTitle: 'ZOOM 日程ガイド', zoomGuideShow: '💡 Zoom日程ガイドを表示', zoomGuideSteps: ['まず名前を入力してね。名前がないと回答は保存できないよ！', '9月24日〜30日で空いている30分のマスを押してね。ドラッグでもまとめて選べるよ。', '選び終えたら「回答を保存」を押そう。みんなの回答も確認できるよ。', '回答を変えたいときは、自分の名前の「編集」を押せばいつでも更新できるよ！'],
+    zoomDescription: '9月24日〜30日の空いている時間を選んでください。', zoomGridHelp: '空いている時間を押すか、マスをドラッグして色を付けてください。もう一度選ぶと解除できます。各マスは30分、日本時間です。', zoomResponseHeading: '空いている時間を回答', zoomNoSlots: '選べる時間がありません。', zoomSummary: '回答', zoomChooseTime: '空いている時間を1つ以上選んでください。',
     loadErrorTitle: 'ノートを読み込めませんでした', loadErrorHelp: 'GitHub PagesなどのHTTPサーバーから開いてください。index.htmlを直接開くと、JSONの読み込みがブロックされることがあります。'
   },
   en: {
@@ -59,7 +61,8 @@ const UI = {
     addRoot: '+ Floating idea', resetMap: 'Reset starter map', mapHelp: 'Tip: You can drag cards on a phone too. Deleting a branch also removes all of its child ideas.', resetConfirm: 'Reset the mindmap to the starter version?', newIdeaPrompt: 'New floating idea', childPrompt: 'Child idea', editPrompt: 'Edit text', childAction: '+ child idea', editAction: 'edit', mapSaved: 'Mindmap saved.', mapFailed: 'Mindmap save failed.', noDecisions: 'No decisions yet.', updated: 'UPDATED',
     guideTitle: 'NOTEBOOK GUIDE', guideNext: 'NEXT →', guideRestart: 'START OVER ↺', guideHide: 'Hide guide', guideShow: '💡 Show the guide', guideSteps: ['This is a place to share quick sparks. Your idea does not have to be finished!', 'Add a title and short description in the form, then select “Post idea.” You can leave your name blank.', 'Use the filter to browse ideas by category, such as social media, video, or on-campus activities.', 'Start with one small thought. Combine everyone’s ideas and deliver a reason to visit HarmoQ!'],
     planGuideSteps: ['This is where you can read the direction and reference material for Kyudai Festival publicity.', 'Choose a page from the list on the left, and its contents will appear on the right.', 'Start with “Publicity Plan” to review the current direction, post ideas, and schedule.', 'The plan is still open for discussion. If you notice anything or have a suggestion, share it in the Ideas tab!'],
-    zoomGuideTitle: 'ZOOM SCHEDULING GUIDE', zoomGuideShow: '💡 Show the Zoom scheduling guide', zoomGuideSteps: ['Start by entering your name. A response cannot be saved without it!', 'For each candidate time, choose “○” if you can join, “×” if you cannot, or “?” if you are not sure yet.', 'When every choice looks right, select “Save response.” Your availability will appear in the team table.', 'Need to change something? Select “Edit” beside your name to update your response at any time.'],
+    zoomGuideTitle: 'ZOOM SCHEDULING GUIDE', zoomGuideShow: '💡 Show the Zoom scheduling guide', zoomGuideSteps: ['Start by entering your name. A response cannot be saved without it!', 'Select any 30-minute slots when you are free from September 24 to 30. You can drag across slots too.', 'Select “Save response” when you are done. You can review everyone’s availability below.', 'Need to change something? Select “Edit” beside your name to update your response at any time.'],
+    zoomDescription: 'Select when you are free from September 24 to 30.', zoomGridHelp: 'Select or drag across free times to color them. Select again to clear. Each slot is 30 minutes, Japan time.', zoomResponseHeading: 'Your free times', zoomNoSlots: 'No times are available.', zoomSummary: 'Responses', zoomChooseTime: 'Select at least one available time.',
     loadErrorTitle: 'Could not load the notebook', loadErrorHelp: 'Open the site through an HTTP server such as GitHub Pages. Opening index.html directly may block the JSON file.'
   }
 };
@@ -133,7 +136,7 @@ const EN_CONTENT = {
     'share-first-draft':{dateLabel:'Sep. 23',title:'Share the draft for feedback',description:'Share the first draft with the publicity members and collect feedback.'},
     'final-revisions':{dateLabel:'Sep. 24',title:'Final revisions and posting preparation',description:'Apply the feedback, complete the final revisions, and prepare the post.'},
     'first-social-post':{dateLabel:'Sep. 25',title:'First Instagram + X post',description:'Publish the first Kyudai Festival publicity post on Instagram and X.'},
-    'zoom-and-october-planning':{dateLabel:'Sep. 21–25',title:'Zoom meeting and October campaign planning',description:'Choose a Zoom time from September 21–25, review progress, and plan the October publicity campaign and next posts.'},
+    'zoom-and-october-planning':{dateLabel:'Sep. 24–30',title:'Zoom meeting and October campaign planning',description:'Choose a Zoom time from September 24–30, review progress, and plan the October publicity campaign and next posts.'},
     'phase-information':{dateLabel:'Early October',title:'Phase 3: Practical details',description:'Release the places and times for the classroom concerts, street performances, and main stage in stages.'},
     'schedule-release':{dateLabel:'After schedule confirmation',title:'Schedule: Timetable',description:'Publish the detailed timetable for the classroom concerts and street performances.'},
     'reminder':{dateLabel:'1–2 weeks before',title:'Reminder: Place and time',description:'Prominently repeat the room number, location, and performance times in a clear format.'},
@@ -184,14 +187,14 @@ function setLanguage(lang) {
   $$('.language-toggle button').forEach(button=>{const active=button.dataset.lang===currentLang;button.classList.toggle('active',active);button.setAttribute('aria-pressed',String(active));});
   $$('.nav button').forEach((button,index)=>{button.textContent=t().nav[index];});
   const textValues={planHeading:'planHeading',ideasHeading:'ideasHeading',ideasDescription:'ideasDescription',mindmapHeading:'mindmapHeading',mindmapDescription:'mindmapDescription',decisionsHeading:'decisionsHeading',decisionsDescription:'decisionsDescription',timelineHeading:'timelineHeading',timelineDescription:'timelineDescription',addTimelineBtn:'addTimeline',ideaTitleLabel:'titleLabel',ideaCategoryLabel:'categoryLabel',ideaTextLabel:'textLabel',postIdeaBtn:'postIdea',ideaFilterLabel:'filter',addRootBtn:'addRoot',resetMapBtn:'resetMap',mapHelp:'mapHelp',timelineDateLabel:'timelineDate',timelineDateTextLabel:'timelineDateText',timelineTitleLabel:'timelineTitle',timelineDetailsLabel:'timelineDetails',timelineStatusLabel:'timelineStatus',saveTimelineBtn:'timelineSave',deleteTimelineBtn:'timelineDelete',zoomHeading:'zoomHeading',zoomDescription:'zoomDescription',zoomResponseHeading:'zoomResponseHeading',zoomNameLabel:'zoomNameLabel',saveZoomResponseBtn:'zoomSave',zoomSlotHeading:'zoomSlotHeading',zoomSlotDateLabel:'zoomSlotDate',zoomSlotTimeLabel:'zoomSlotTime',addZoomSlotBtn:'zoomAddSlot',zoomResultsHeading:'zoomResultsHeading',zoomResultsHint:'zoomResultsHint'};
-  Object.entries(textValues).forEach(([id,key])=>{$(`#${id}`).textContent=t()[key];});
+  Object.entries(textValues).forEach(([id,key])=>{const element=$(`#${id}`);if(element)element.textContent=t()[key];});
   $('#view-plan .section-head p').textContent=t().planDescription; $('#ideaTitle').placeholder=t().titlePlaceholder; $('#ideaText').placeholder=t().textPlaceholder; $('#ideaAuthorLabel').innerHTML=t().authorLabel; $('#ideaAuthor').placeholder=t().authorPlaceholder;
   ['ideaCategory','ideaFilter'].forEach(id=>$(`#${id}`).querySelectorAll('option').forEach(option=>{option.textContent=t().categories[option.value];}));
   $('#timelineDateText').placeholder=t().timelineDatePlaceholder;
   $('#timelineStatus').querySelectorAll('option').forEach(option=>{option.textContent=t().timelineStatuses[option.value];});
   $('.timeline-modal-close').setAttribute('aria-label',t().timelineClose);
   $('#zoomName').placeholder=t().zoomNamePlaceholder;
-  $('#zoomLegend').innerHTML=`<span><b>○</b> ${t().zoomAvailable}</span><span><b>×</b> ${t().zoomUnavailable}</span><span><b>?</b> ${t().zoomUnsure}</span>`;
+  $('#zoomGridHelp').textContent=t().zoomGridHelp;
   setTheme(); renderGuide(); renderPlanGuide(); renderZoomGuide();
   if(data){renderDocList();renderIdeas();renderDecisions();renderMindmap();renderTimeline();renderZoomPoll();updateSyncMode();updateTimelineMode();updateZoomMode();}
 }
@@ -307,6 +310,7 @@ function migrateTimeline(timeline){
   if(currentVersion>=targetVersion)return false;
   if(currentVersion<2){const replacementIds=new Set(['phase-awareness','phase-interest']);timeline.items=(timeline.items||[]).filter(item=>!replacementIds.has(item.id));}
   if(currentVersion<3){const replacement=data.timeline?.items?.find(item=>item.id==='zoom-and-october-planning');const index=(timeline.items||[]).findIndex(item=>item.id==='zoom-and-october-planning');if(replacement&&index>=0)timeline.items[index]=structuredClone(replacement);}
+  if(currentVersion<4){const replacement=data.timeline?.items?.find(item=>item.id==='zoom-and-october-planning');const index=(timeline.items||[]).findIndex(item=>item.id==='zoom-and-october-planning');if(replacement&&index>=0&&!timeline.items[index].customized)timeline.items[index]=structuredClone(replacement);}
   const existingIds=new Set(timeline.items.map(item=>item.id));
   (data.timeline?.items||[]).forEach(item=>{if(!existingIds.has(item.id))timeline.items.push(structuredClone(item));});
   timeline.schemaVersion=targetVersion;
@@ -356,19 +360,30 @@ function localZoomPollKey(){return'festivalNotebookZoomPollV1';}
 function localZoomNameKey(){return'festivalNotebookZoomNameV1';}
 function loadLocalZoomPoll(){try{return JSON.parse(localStorage.getItem(localZoomPollKey())||'null');}catch{return null;}}
 function saveLocalZoomPoll(poll){localStorage.setItem(localZoomPollKey(),JSON.stringify(poll));}
-function sortedZoomSlots(){return(activeZoomPoll?.slots||[]).slice().sort((a,b)=>`${a.date}T${a.time}`.localeCompare(`${b.date}T${b.time}`));}
+function sortedZoomSlots(){return zoomAvailabilitySlots();}
 function formatZoomDate(value){if(!value)return'';const date=new Date(`${value}T00:00:00`);return Number.isNaN(date.getTime())?value:new Intl.DateTimeFormat(currentLang==='ja'?'ja-JP':'en-US',{month:'short',day:'numeric',weekday:'short'}).format(date);}
 function zoomSlotLabel(slot){return`${formatZoomDate(slot.date)} ${slot.time}`;}
 function zoomStatusSymbol(status){return status==='yes'?'○':status==='no'?'×':'?';}
 function updateZoomMode(){if($('#zoomMode'))$('#zoomMode').innerHTML=zoomPollUsesCloud?t().zoomShared:t().zoomLocal;}
+function zoomAvailabilitySlots(){
+  return Array.from({length:7},(_,day)=>Array.from({length:48},(_,halfHour)=>{
+    const date=`2026-09-${String(24+day).padStart(2,'0')}`;
+    const minutes=halfHour*30;
+    const time=`${String(Math.floor(minutes/60)).padStart(2,'0')}:${String(minutes%60).padStart(2,'0')}`;
+    return{id:`${date}T${time}`,date,time};
+  })).flat();
+}
 function migrateZoomPoll(poll){
   const targetVersion=Number(data.zoomPoll?.schemaVersion||1),currentVersion=Number(poll?.schemaVersion||1);
   if(currentVersion>=targetVersion)return false;
-  const retiredIds=new Set((poll.slots||[]).filter(slot=>/^sep(26|27)-/.test(slot.id)).map(slot=>slot.id));
-  poll.slots=(poll.slots||[]).filter(slot=>!retiredIds.has(slot.id));
-  const existingIds=new Set(poll.slots.map(slot=>slot.id));
-  (data.zoomPoll?.slots||[]).forEach(slot=>{if(!existingIds.has(slot.id))poll.slots.push(structuredClone(slot));});
-  (poll.responses||[]).forEach(response=>{response.choices={...(response.choices||{})};retiredIds.forEach(id=>delete response.choices[id]);(data.zoomPoll?.slots||[]).forEach(slot=>{if(!response.choices[slot.id])response.choices[slot.id]='maybe';});});
+  const oldSlots=poll.slots||[];
+  const slots=zoomAvailabilitySlots();
+  (poll.responses||[]).forEach(response=>{
+    const choices={};
+    oldSlots.forEach(slot=>{if(response.choices?.[slot.id]==='yes')choices[`${slot.date}T${slot.time}`]='yes';});
+    response.choices=Object.fromEntries(slots.filter(slot=>choices[slot.id]==='yes').map(slot=>[slot.id,'yes']));
+  });
+  poll.slots=[];
   poll.schemaVersion=targetVersion;
   return true;
 }
@@ -407,60 +422,81 @@ async function persistZoomPoll(message){
 function renderZoomChoices(){
   if(!activeZoomPoll)return;
   const slots=sortedZoomSlots();
-  $('#zoomChoiceList').innerHTML=slots.length?slots.map(slot=>{
-    const status=zoomDraftChoices[slot.id]||'maybe';
-    const label=zoomSlotLabel(slot);
-    const buttons=[['yes','○',t().zoomAvailable],['no','×',t().zoomUnavailable],['maybe','?',t().zoomUnsure]].map(([value,symbol,statusLabel])=>`<button type="button" class="availability-choice ${status===value?'active':''}" data-zoom-choice="${html(slot.id)}" data-status="${value}" aria-pressed="${status===value}" aria-label="${html(`${label}: ${statusLabel}`)}">${symbol}</button>`).join('');
-    return`<div class="zoom-choice-row"><div class="zoom-choice-date"><strong>${html(formatZoomDate(slot.date))}</strong><span>${html(slot.time)}</span></div><div class="availability-choices" role="group" aria-label="${html(label)}">${buttons}</div></div>`;
-  }).join(''):`<div class="empty">${t().zoomNoSlots}</div>`;
-  $$('[data-zoom-choice]').forEach(button=>button.addEventListener('click',()=>{zoomDraftChoices[button.dataset.zoomChoice]=button.dataset.status;renderZoomChoices();}));
+  const days=Array.from({length:7},(_,i)=>`2026-09-${String(24+i).padStart(2,'0')}`);
+  const times=[...new Set(slots.map(slot=>slot.time))].sort();
+  $('#zoomChoiceList').innerHTML=`<span class="zoom-grid-corner">JST</span>${days.map(date=>`<strong class="zoom-grid-date">${html(formatZoomDate(date))}</strong>`).join('')}${times.map(time=>`<span class="zoom-grid-time">${time}</span>${days.map(date=>{
+    const id=`${date}T${time}`,selected=zoomDraftChoices[id]==='yes';
+    return`<button type="button" class="zoom-grid-slot${selected?' selected':''}" data-zoom-choice="${id}" aria-pressed="${selected}" aria-label="${html(`${formatZoomDate(date)} ${time}`)}"></button>`;
+  }).join('')}`).join('')}`;
 }
 
-function renderZoomCandidates(){
-  if(!activeZoomPoll)return;
-  const slots=sortedZoomSlots();
-  $('#zoomCandidateList').innerHTML=slots.length?slots.map(slot=>`<div class="zoom-candidate"><div><strong>${html(formatZoomDate(slot.date))}</strong><span>${html(slot.time)}</span></div><button type="button" class="zoom-slot-delete" data-delete-zoom-slot="${html(slot.id)}" aria-label="${html(`${zoomSlotLabel(slot)} ${t().timelineDelete}`)}">×</button></div>`).join(''):`<div class="empty">${t().zoomNoSlots}</div>`;
-  $$('[data-delete-zoom-slot]').forEach(button=>button.addEventListener('click',()=>removeZoomSlot(button.dataset.deleteZoomSlot)));
+function paintZoomSlot(button,selected){
+  if(!button)return;
+  if(selected)zoomDraftChoices[button.dataset.zoomChoice]='yes';else delete zoomDraftChoices[button.dataset.zoomChoice];
+  button.classList.toggle('selected',selected);
+  button.setAttribute('aria-pressed',String(selected));
 }
 
 function renderZoomResults(){
   if(!activeZoomPoll)return;
   const slots=sortedZoomSlots(),responses=(activeZoomPoll.responses||[]).slice().sort((a,b)=>a.name.localeCompare(b.name,currentLang==='ja'?'ja':'en'));
   if(!responses.length){$('#zoomResults').innerHTML=`<div class="empty">${t().zoomNoResponses}</div>`;return;}
-  const headers=slots.map(slot=>`<th scope="col"><span>${html(formatZoomDate(slot.date))}</span><br><strong>${html(slot.time)}</strong></th>`).join('');
-  const rows=responses.map(response=>`<tr><td><strong>${html(response.name)}</strong><br><button type="button" class="zoom-edit-response" data-edit-zoom-response="${html(response.name)}">${t().zoomEdit}</button></td>${slots.map(slot=>{const status=response.choices?.[slot.id]||'maybe';return`<td class="status-${status}" title="${html(t()[status==='yes'?'zoomAvailable':status==='no'?'zoomUnavailable':'zoomUnsure'])}">${zoomStatusSymbol(status)}</td>`;}).join('')}</tr>`).join('');
-  const counts=slots.map(slot=>`<td>${responses.filter(response=>response.choices?.[slot.id]==='yes').length} / ${responses.length}</td>`).join('');
-  $('#zoomResults').innerHTML=`<table><thead><tr><th scope="col">${currentLang==='ja'?'名前':'NAME'}</th>${headers}</tr></thead><tbody>${rows}<tr class="zoom-counts"><td>${t().zoomSummary}</td>${counts}</tr></tbody></table>`;
+  $('#zoomResults').innerHTML=`<div class="zoom-response-list">${responses.map(response=>{
+    const days=[...new Set(slots.map(slot=>slot.date))];
+    const availability=days.map(date=>{
+      const indices=slots.filter(slot=>slot.date===date&&response.choices?.[slot.id]==='yes').map(slot=>slot.time).sort();
+      if(!indices.length)return'';
+      const ranges=[];let start=indices[0],end=start;
+      const finish=()=>{const minutes=Number(end.slice(0,2))*60+Number(end.slice(3))+30;ranges.push(`${start}–${String(Math.floor(minutes/60)).padStart(2,'0')}:${String(minutes%60).padStart(2,'0')}`);};
+      for(const time of indices.slice(1)){
+        const previous=Number(end.slice(0,2))*60+Number(end.slice(3));
+        const next=Number(time.slice(0,2))*60+Number(time.slice(3));
+        if(next===previous+30)end=time;else{finish();start=end=time;}
+      }
+      finish();return`<li><strong>${html(formatZoomDate(date))}</strong> ${ranges.join(', ')}</li>`;
+    }).filter(Boolean).join('');
+    return`<article class="zoom-response-item"><h4>${html(response.name)}</h4><button type="button" class="zoom-edit-response" data-edit-zoom-response="${html(response.name)}">${t().zoomEdit}</button><ul>${availability}</ul></article>`;
+  }).join('')}</div>`;
   $$('[data-edit-zoom-response]').forEach(button=>button.addEventListener('click',()=>editZoomResponse(button.dataset.editZoomResponse)));
 }
 
-function renderZoomPoll(){if(!activeZoomPoll)return;renderZoomChoices();renderZoomCandidates();renderZoomResults();updateZoomMode();}
+function renderZoomPoll(){if(!activeZoomPoll)return;renderZoomChoices();renderZoomResults();updateZoomMode();}
 
 function editZoomResponse(name){
   const response=activeZoomPoll.responses.find(item=>item.name===name);if(!response)return;
   $('#zoomName').value=response.name;localStorage.setItem(localZoomNameKey(),response.name);zoomDraftChoices={...(response.choices||{})};renderZoomChoices();$('#zoomName').scrollIntoView({behavior:'smooth',block:'center'});$('#zoomName').focus();
 }
 
-async function removeZoomSlot(id){
-  if(!confirm(t().zoomSlotDeleteConfirm))return;
-  activeZoomPoll.slots=activeZoomPoll.slots.filter(slot=>slot.id!==id);
-  activeZoomPoll.responses.forEach(response=>{if(response.choices)delete response.choices[id];});delete zoomDraftChoices[id];
-  await persistZoomPoll(t().zoomSlotDeleted);
-}
-
 function bindZoomControls(){
+  const grid=$('#zoomChoiceList');
+  grid.addEventListener('pointerdown',event=>{
+    const button=event.target.closest('.zoom-grid-slot');if(!button)return;
+    zoomDrag={pointerId:event.pointerId,selected:zoomDraftChoices[button.dataset.zoomChoice]!=='yes',last:button.dataset.zoomChoice};
+    grid.setPointerCapture(event.pointerId);paintZoomSlot(button,zoomDrag.selected);event.preventDefault();
+  });
+  grid.addEventListener('pointermove',event=>{
+    if(!zoomDrag||zoomDrag.pointerId!==event.pointerId)return;
+    const button=document.elementFromPoint(event.clientX,event.clientY)?.closest('.zoom-grid-slot');
+    if(!button||!grid.contains(button))return;
+    const previous=zoomDrag.last,current=button.dataset.zoomChoice;
+    if(previous.slice(0,10)===current.slice(0,10)){
+      const times=[...new Set(sortedZoomSlots().map(slot=>slot.time))].sort();
+      const a=times.indexOf(previous.slice(11)),b=times.indexOf(current.slice(11));
+      for(let i=Math.min(a,b);i<=Math.max(a,b);i++)paintZoomSlot(grid.querySelector(`[data-zoom-choice="${current.slice(0,10)}T${times[i]}"]`),zoomDrag.selected);
+    }
+    paintZoomSlot(button,zoomDrag.selected);zoomDrag.last=current;
+  });
+  const endDrag=event=>{if(zoomDrag?.pointerId===event.pointerId)zoomDrag=null;};
+  grid.addEventListener('pointerup',endDrag);grid.addEventListener('pointercancel',endDrag);
+  grid.addEventListener('click',event=>{if(event.detail!==0)return;const button=event.target.closest('.zoom-grid-slot');if(button)paintZoomSlot(button,zoomDraftChoices[button.dataset.zoomChoice]!=='yes');});
   $('#zoomResponseForm').addEventListener('submit',async event=>{
     event.preventDefault();const name=$('#zoomName').value.trim();if(!name){toast(t().zoomNameRequired);$('#zoomName').focus();return;}
-    const choices=Object.fromEntries(sortedZoomSlots().map(slot=>[slot.id,zoomDraftChoices[slot.id]||'maybe']));
+    const choices=Object.fromEntries(sortedZoomSlots().filter(slot=>zoomDraftChoices[slot.id]==='yes').map(slot=>[slot.id,'yes']));
+    if(!Object.keys(choices).length){toast(t().zoomChooseTime);return;}
     const response={name,choices,updatedAt:new Date().toISOString()};
     const index=activeZoomPoll.responses.findIndex(item=>item.name.localeCompare(name,undefined,{sensitivity:'accent'})===0);
     if(index>=0)activeZoomPoll.responses[index]=response;else activeZoomPoll.responses.push(response);
     localStorage.setItem(localZoomNameKey(),name);await persistZoomPoll(t().zoomResponseSaved);
-  });
-  $('#zoomSlotForm').addEventListener('submit',async event=>{
-    event.preventDefault();const date=$('#zoomSlotDate').value,time=$('#zoomSlotTime').value;if(!date||!time)return;
-    if(activeZoomPoll.slots.some(slot=>slot.date===date&&slot.time===time)){toast(t().zoomDuplicateSlot);return;}
-    const id=crypto.randomUUID();activeZoomPoll.slots.push({id,date,time});activeZoomPoll.responses.forEach(response=>{response.choices={...(response.choices||{}),[id]:'maybe'};});zoomDraftChoices[id]='maybe';event.currentTarget.reset();await persistZoomPoll(t().zoomSlotAdded);
   });
 }
 

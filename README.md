@@ -9,7 +9,7 @@ A static, GitHub-Pages-ready workspace for the festival publicity team.
 - **MINDMAP** — draggable nodes; add children, edit, delete, and reorganize ideas.
 - **DECISIONS** — a short log of what was actually decided.
 - **TIMELINE** — a shared, editable publicity schedule with milestone details and status tracking.
-- **ZOOM POLL** — a shared availability table with required names and ○ / × / ? responses for each candidate time.
+- **ZOOM POLL** — September 24–30 availability in 30-minute slots; click or drag to select free times and review responses.
 - **ADMIN / EDITOR** — edit site settings, documents, visual blocks, and decisions without manually writing JSON.
 - **SETUP HELPER** — generates `assets/js/config.js` for Firebase sharing and an optional admin PIN.
 - Responsive **Festival Notebook** visual system for phones and desktop.

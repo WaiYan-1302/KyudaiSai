@@ -153,7 +153,7 @@
       <section class="view" id="view-zoom">
         <div class="section-head">
           <div><h2 id="zoomHeading">Zoom日程調整</h2></div>
-          <p id="zoomDescription">9月21日〜25日の候補について、名前を入力し ○・×・? で回答してください。</p>
+          <p id="zoomDescription">9月24日〜30日の空いている時間を選んでください。</p>
         </div>
         <section class="idea-guide" id="zoomGuide" aria-labelledby="zoomGuideTitle">
           <button class="idea-guide-close" id="zoomGuideClose" type="button" aria-label="ガイドを隠す">×</button>
@@ -174,25 +174,14 @@
           <section class="zoom-panel zoom-response-panel">
             <div class="doc-eyebrow">YOUR AVAILABILITY</div>
             <h3 id="zoomResponseHeading">自分の予定を回答</h3>
-            <div class="zoom-legend" id="zoomLegend"><span><b>○</b> 参加できる</span><span><b>×</b> 参加できない</span><span><b>?</b> まだ分からない</span></div>
+            <p id="zoomGridHelp" class="zoom-grid-help">空いている時間を押すか、色の付いたマスをドラッグして選んでください。もう一度押すと解除できます。各マスは30分、日本時間です。</p>
             <form id="zoomResponseForm">
               <div class="form-row"><label for="zoomName" id="zoomNameLabel">名前（必須）</label><input id="zoomName" maxlength="40" required autocomplete="name" placeholder="名前を入力"></div>
-              <div class="zoom-choice-list" id="zoomChoiceList"></div>
+              <div class="zoom-grid-scroll"><div class="zoom-choice-grid" id="zoomChoiceList" role="group" aria-label="Zoom availability"></div></div>
               <button class="btn primary" id="saveZoomResponseBtn" type="submit">回答を保存 →</button>
             </form>
             <div class="mode-note" id="zoomMode"></div>
           </section>
-
-          <aside class="zoom-panel zoom-slot-panel">
-            <div class="doc-eyebrow">CANDIDATE TIMES</div>
-            <h3 id="zoomSlotHeading">候補日時</h3>
-            <div class="zoom-candidate-list" id="zoomCandidateList"></div>
-            <form id="zoomSlotForm" class="zoom-slot-form">
-              <div class="form-row"><label for="zoomSlotDate" id="zoomSlotDateLabel">候補日</label><input id="zoomSlotDate" type="date" required></div>
-              <div class="form-row"><label for="zoomSlotTime" id="zoomSlotTimeLabel">開始時刻</label><input id="zoomSlotTime" type="time" required></div>
-              <button class="btn small" id="addZoomSlotBtn" type="submit">+ 候補を追加</button>
-            </form>
-          </aside>
         </div>
 
         <section class="zoom-results-panel">
