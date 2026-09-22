@@ -1,4 +1,5 @@
 import { APP_CONFIG } from './config.js';
+import { voteAction } from './content-types-model.js';
 
 let firebase = null;
 let db = null;
@@ -20,7 +21,8 @@ export async function initCloud() {
       appId: APP_CONFIG.firebase.appId
     });
     auth = authMod.getAuth(app);
-    await authMod.signInAnonymously(auth);
+    await auth.authStateReady();
+    if (!auth.currentUser) await authMod.signInAnonymously(auth);
     db = storeMod.getFirestore(app);
     firebase = { authMod, storeMod };
     ready = true;
@@ -114,3 +116,104 @@ export async function saveZoomPoll(poll) {
 }
 
 export function cloudEnabled() { return ready; }
+
+function requireContentMember() {
+  if (!ready || !auth.currentUser || auth.currentUser.isAnonymous) throw new Error('広報メンバーとしてログインしてください。');
+  return auth.currentUser.uid;
+}
+
+export async function getContentMember() {
+  if (!ready || !auth.currentUser || auth.currentUser.isAnonymous) return null;
+  const snap = await firebase.storeMod.getDoc(roomDoc('members', auth.currentUser.uid));
+  return snap.exists() && snap.data().active === true
+    ? { uid: auth.currentUser.uid, ...snap.data() } : null;
+}
+
+export async function signInContentMember(email, password) {
+  if (!ready) throw new Error('Firebaseに接続できません。');
+  await firebase.authMod.signInWithEmailAndPassword(auth, email, password);
+  const member = await getContentMember();
+  if (member) return member;
+  await signOutContentMember();
+  throw new Error('このアカウントは広報メンバーとして登録されていません。');
+}
+
+export async function signOutContentMember() {
+  if (!ready) return;
+  await firebase.authMod.signOut(auth);
+  await firebase.authMod.signInAnonymously(auth);
+}
+
+export function listenContentCollection(name, onData, onError) {
+  if (!ready) return () => {};
+  return firebase.storeMod.onSnapshot(roomCollection(name), snap => {
+    onData(snap.docs.map(doc => ({ id: doc.id, ...doc.data() })));
+  }, onError);
+}
+
+export async function seedContentTypes(items) {
+  const uid = requireContentMember();
+  const store = firebase.storeMod;
+  for (const item of items) {
+    const ref = roomDoc('contentTypes', item.id);
+    await store.runTransaction(db, async transaction => {
+      const snap = await transaction.get(ref);
+      if (!snap.exists()) transaction.set(ref, {
+        title: item.title, description: item.description, category: item.category,
+        formats: item.formats, priority: item.priority, example: item.example || '',
+        createdBy: uid, authorName: 'HarmoQ広報', createdAt: store.serverTimestamp(),
+        updatedAt: store.serverTimestamp(), deletedAt: null
+      });
+    });
+  }
+}
+
+export async function voteContentType(contentTypeId, desiredVote) {
+  const uid = requireContentMember(), store = firebase.storeMod;
+  const ref = roomDoc('contentVotes', `${contentTypeId}_${uid}`);
+  await store.runTransaction(db, async transaction => {
+    const snap = await transaction.get(ref);
+    if (snap.exists() && voteAction(snap.data().vote, desiredVote) === 'remove') transaction.delete(ref);
+    else if (snap.exists()) transaction.update(ref, { vote: desiredVote, updatedAt: store.serverTimestamp() });
+    else transaction.set(ref, { contentTypeId, userId: uid, vote: desiredVote, createdAt: store.serverTimestamp(), updatedAt: store.serverTimestamp() });
+  });
+}
+
+export async function addContentComment(contentTypeId, body, member) {
+  requireContentMember();
+  const store = firebase.storeMod;
+  await store.addDoc(roomCollection('contentComments'), {
+    contentTypeId, userId: member.uid, authorName: member.displayName, body,
+    createdAt: store.serverTimestamp(), updatedAt: store.serverTimestamp(), deletedAt: null
+  });
+}
+
+export async function editContentComment(id, body) {
+  requireContentMember();
+  await firebase.storeMod.updateDoc(roomDoc('contentComments', id), { body, updatedAt: firebase.storeMod.serverTimestamp() });
+}
+
+export async function removeContentComment(id) {
+  requireContentMember();
+  await firebase.storeMod.updateDoc(roomDoc('contentComments', id), { deletedAt: firebase.storeMod.serverTimestamp(), updatedAt: firebase.storeMod.serverTimestamp() });
+}
+
+export async function addContentProposal(values, member) {
+  requireContentMember();
+  const store = firebase.storeMod;
+  await store.addDoc(roomCollection('contentTypes'), {
+    ...values, category: 'community', priority: '提案', createdBy: member.uid,
+    authorName: member.displayName, createdAt: store.serverTimestamp(),
+    updatedAt: store.serverTimestamp(), deletedAt: null
+  });
+}
+
+export async function editContentType(id, values) {
+  requireContentMember();
+  await firebase.storeMod.updateDoc(roomDoc('contentTypes', id), { ...values, updatedAt: firebase.storeMod.serverTimestamp() });
+}
+
+export async function archiveContentType(id) {
+  requireContentMember();
+  await firebase.storeMod.updateDoc(roomDoc('contentTypes', id), { deletedAt: firebase.storeMod.serverTimestamp(), updatedAt: firebase.storeMod.serverTimestamp() });
+}

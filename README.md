@@ -5,6 +5,7 @@ A static, GitHub-Pages-ready workspace for the festival publicity team.
 ## What is included
 
 - **PLAN / DOCS** — turn plans and handover information into clean visual pages instead of dumping files into a folder.
+- **CONTENT TYPES** — member-authenticated voting, comments and proposals in a new Plan subtab, stored in Firestore.
 - **IDEA WALL** — fast member submissions with category filtering.
 - **MINDMAP** — draggable nodes; add children, edit, delete, and reorganize ideas.
 - **DECISIONS** — a short log of what was actually decided.
@@ -61,6 +62,8 @@ The admin supports the File System Access API:
 Safari/Firefox can use the Download JSON workflow instead.
 
 ## 3. Shared Ideas + Mindmaps + Timeline + Zoom Poll
+
+For the new collaborative **Content Types / 投稿コンテンツ案** subtab, see [the separate Firebase setup guide](docs/content-types-setup.md). It uses this existing Firebase project but requires Email/Password Authentication, administrator-managed member records, and the updated Firestore rules. It does not save votes or comments to the JSON editor.
 
 The site starts in **Local demo mode** so it works immediately. In that mode, new ideas and mindmap edits are only stored in that browser.
 

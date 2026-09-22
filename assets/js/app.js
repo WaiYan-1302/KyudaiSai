@@ -1,4 +1,5 @@
 import { initCloud, getIdeas, addIdea, getDeletedStarterIdeaIds, deleteIdea, cloudEnabled, getMindmap, saveMindmap, getTimeline, saveTimeline, getZoomPoll, saveZoomPoll } from './cloud.js';
+import { initContentTypes } from './content-types.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -233,8 +234,20 @@ function initZoomGuide() {
 function renderZoomGuide() { const steps=t().zoomGuideSteps;zoomGuideStep%=steps.length;$('#zoomGuideTitle').textContent=t().zoomGuideTitle;$('#zoomGuideText').textContent=steps[zoomGuideStep];$('#zoomGuideProgress').textContent=`${zoomGuideStep+1} / ${steps.length}`;$('#zoomGuideNext').textContent=zoomGuideStep===steps.length-1?t().guideRestart:t().guideNext;$('#zoomGuideClose').setAttribute('aria-label',t().guideHide);$('#zoomGuideShow').textContent=t().zoomGuideShow; }
 
 function initTabs() {
+  const selectPlanSubtab = (content, updateHash = true) => {
+    $('#planDocsPanel').hidden=content;
+    $('#planContentPanel').hidden=!content;
+    $('#planDocsTab').setAttribute('aria-selected',String(!content));
+    $('#planContentTab').setAttribute('aria-selected',String(content));
+    if(updateHash)history.replaceState(null,'',content?'#plan-content':'#plan');
+  };
+  $('#planDocsTab').addEventListener('click',()=>selectPlanSubtab(false));
+  $('#planContentTab').addEventListener('click',()=>selectPlanSubtab(true));
   $$('.nav button').forEach(btn=>btn.addEventListener('click',()=>{$$('.nav button').forEach(item=>item.classList.toggle('active',item===btn));$$('.view').forEach(view=>view.classList.remove('active'));$(`#view-${btn.dataset.view}`).classList.add('active');history.replaceState(null,'',`#${btn.dataset.view}`);if(btn.dataset.view==='mindmap')requestAnimationFrame(renderMindmap);}));
-  const target=$(`.nav button[data-view="${location.hash.replace('#','')}"]`);if(target)target.click();
+  const hash=location.hash.replace('#','');
+  const target=$(`.nav button[data-view="${hash==='plan-content'?'plan':hash}"]`);
+  if(target)target.click();
+  if(hash==='plan-content')selectPlanSubtab(true);
 }
 
 function renderDocList() { const documents=localizedDocuments();$('#docList').innerHTML=documents.map(doc=>`<button data-doc="${html(doc.id)}">${html(doc.eyebrow||'')}<br><strong>${html(doc.title)}</strong></button>`).join('');$$('#docList button').forEach(btn=>btn.addEventListener('click',()=>selectDoc(btn.dataset.doc)));currentDocId=currentDocId||documents[0]?.id;selectDoc(currentDocId); }
@@ -511,5 +524,5 @@ function collectDescendants(id){const output=[];const walk=parent=>activeMap.nod
 function drawLines(){if(!activeMap)return;const svg=$('#mindmapLines'),wrap=$('#mindmapCanvas'),wrapRect=wrap.getBoundingClientRect();svg.innerHTML='';activeMap.nodes.filter(node=>node.parentId).forEach(node=>{const child=$(`.map-node[data-id="${CSS.escape(node.id)}"]`,wrap),parent=$(`.map-node[data-id="${CSS.escape(node.parentId)}"]`,wrap);if(!child||!parent)return;const a=parent.getBoundingClientRect(),b=child.getBoundingClientRect(),x1=a.left-wrapRect.left+a.width/2,y1=a.top-wrapRect.top+a.height/2,x2=b.left-wrapRect.left+b.width/2,y2=b.top-wrapRect.top+b.height/2,dx=Math.max(40,Math.abs(x2-x1)*.45),direction=x2>=x1?1:-1,path=document.createElementNS('http://www.w3.org/2000/svg','path');path.setAttribute('d',`M ${x1} ${y1} C ${x1+dx*direction} ${y1}, ${x2-dx*direction} ${y2}, ${x2} ${y2}`);path.setAttribute('fill','none');path.setAttribute('stroke','#716c63');path.setAttribute('stroke-width','2');path.setAttribute('stroke-dasharray','5 5');svg.appendChild(path);});}
 function makeDraggable(element,node){let start=null;element.addEventListener('pointerdown',event=>{if(event.target.closest('button'))return;start={px:event.clientX,py:event.clientY,x:node.x,y:node.y};element.setPointerCapture(event.pointerId);});element.addEventListener('pointermove',event=>{if(!start)return;node.x=Math.max(0,start.x+event.clientX-start.px);node.y=Math.max(0,start.y+event.clientY-start.py);element.style.left=`${node.x}px`;element.style.top=`${node.y}px`;drawLines();});element.addEventListener('pointerup',()=>{if(start)scheduleMapSave();start=null;});element.addEventListener('pointercancel',()=>{start=null;});}
 
-async function main(){try{data=await loadData();initLanguageToggle();initTabs();initGuide();initPlanGuide();initZoomGuide();bindMindmapToolbar();bindTimelineControls();bindZoomControls();setLanguage('ja');$('#syncMode').innerHTML=t().checkingMode;await initIdeas();await initTimeline();await initZoomPoll();renderMindmap();window.addEventListener('resize',drawLines);}catch(error){console.error(error);document.body.innerHTML=`<div class="lock-screen"><h1>${t().loadErrorTitle}</h1><p>${html(error.message)}</p><p>${t().loadErrorHelp}</p></div>`;}}
+async function main(){try{data=await loadData();initLanguageToggle();initTabs();initGuide();initPlanGuide();initZoomGuide();bindMindmapToolbar();bindTimelineControls();bindZoomControls();setLanguage('ja');$('#syncMode').innerHTML=t().checkingMode;await initIdeas();await initContentTypes();await initTimeline();await initZoomPoll();renderMindmap();window.addEventListener('resize',drawLines);}catch(error){console.error(error);document.body.innerHTML=`<div class="lock-screen"><h1>${t().loadErrorTitle}</h1><p>${html(error.message)}</p><p>${t().loadErrorHelp}</p></div>`;}}
 main();

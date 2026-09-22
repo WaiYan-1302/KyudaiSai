@@ -1,5 +1,5 @@
 export const APP_CONFIG = {
-  // Shared cloud storage for Ideas, Mindmaps, and Timeline.
+  // Shared cloud storage for Ideas, Mindmaps, Timeline, Zoom, and Content Types.
   firebase: {
     enabled: true,
     roomId: "harmoq-cb4486680fc9479faae2eac8497318bf",

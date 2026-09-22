@@ -1,0 +1,14 @@
+[
+  {"id":"festival-announcement","category":"traditional","title":"学祭テーマ・開催告知","description":"学祭のテーマやHarmoQの出演情報を発表する投稿。開催日や基本情報をまとめて伝える。","formats":["画像投稿"],"priority":"必須"},
+  {"id":"stage-band-introduction","category":"traditional","title":"ステージ出演バンド紹介","description":"メインステージに出演するバンドを写真や紹介文とともに紹介する。出演時間なども掲載する。","formats":["画像投稿","動画"],"priority":"必須"},
+  {"id":"timetable","category":"traditional","title":"タイムテーブル公開","description":"教室ライブ、ストリートライブ、メインステージの出演スケジュールを公開する。バンドごとの詳細なタイムテーブルも作成する。","formats":["画像投稿","カルーセル"],"priority":"必須"},
+  {"id":"venue-guide","category":"traditional","title":"会場・場所紹介","description":"教室番号、ストリートライブの場所、メインステージの場所などを分かりやすく紹介する。必要に応じて地図やアクセス情報も掲載する。","formats":["画像投稿","カルーセル"],"priority":"必須"},
+  {"id":"flyer-and-parka","category":"traditional","title":"ビラ・パーカー紹介","description":"今年の学祭ビラやパーカーのデザインを紹介する。","formats":["画像投稿"],"priority":"例年実施"},
+  {"id":"countdown","category":"traditional","title":"カウントダウン","description":"学祭当日までのカウントダウン投稿。出演バンドの動画や写真を使用し、開催直前にイベント情報を再度伝える。","formats":["動画","画像","ストーリーズ"],"priority":"必須"},
+  {"id":"staff-introduction","category":"traditional","title":"運営スタッフ紹介","description":"学祭の運営に関わるメンバーを紹介する投稿。写真撮影や掲載対象者の確認が必要。","formats":["画像投稿"],"priority":"余裕があれば"},
+  {"id":"festival-recap","category":"traditional","title":"当日の様子・終演報告","description":"学祭当日の写真や演奏の様子を発信する。終了後には来場者や関係者へのお礼を投稿する。","formats":["画像投稿","ストーリーズ"],"priority":"必須"},
+  {"id":"performance-clips","category":"new","title":"演奏切り抜き動画","description":"過去の演奏動画から印象的な部分を10〜20秒程度に切り抜いて投稿する。HarmoQを知らない人にも音楽の魅力を伝えることが目的。基本的には既存の動画素材を使用する。","formats":["リール","動画"],"priority":"追加候補","example":"これ、全部声です。"},
+  {"id":"harmoq-acappella-introduction","category":"new","title":"HarmoQ・アカペラ紹介","description":"HarmoQがどんなサークルなのか、アカペラとは何なのかを紹介する。初めてHarmoQを知る人や留学生にも伝わるよう、日本語と英語の併記も検討する。","formats":["カルーセル","画像投稿"],"priority":"追加候補","example":"HarmoQって知ってる？"},
+  {"id":"important-info-teaser","category":"new","title":"重要情報のティザー動画","description":"教室番号やメインステージの出演時間など、特に覚えてほしい情報を短い動画で強調する。大きな文字や簡単なアニメーションを活用する。","formats":["リール","動画"],"priority":"追加候補","example":"メインステージ出演時間、発表！"},
+  {"id":"rehearsal-behind-scenes","category":"new","title":"練習風景・舞台裏","description":"九大祭に向けた練習や準備の様子を写真・短い動画で紹介する。新しい素材の撮影が必要な場合があるため、余裕があれば実施する。","formats":["リール","ストーリーズ"],"priority":"余裕があれば"}
+]

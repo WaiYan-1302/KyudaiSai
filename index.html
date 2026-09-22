@@ -47,6 +47,11 @@
           <div><h2 id="planHeading">企画・資料</h2></div>
           <p>資料を「ファイルの山」ではなく、読みやすいページとして共有する場所。</p>
         </div>
+        <div class="plan-subtabs" role="tablist" aria-label="企画・資料のページ">
+          <button id="planDocsTab" type="button" role="tab" aria-selected="true" aria-controls="planDocsPanel">資料・プラン</button>
+          <button id="planContentTab" type="button" role="tab" aria-selected="false" aria-controls="planContentPanel">Content Types / 投稿コンテンツ案</button>
+        </div>
+        <div id="planDocsPanel" role="tabpanel" aria-labelledby="planDocsTab">
         <section class="idea-guide" id="planGuide" aria-labelledby="planGuideTitle">
           <button class="idea-guide-close" id="planGuideClose" type="button" aria-label="ガイドを隠す">×</button>
           <div class="idea-guide-character" aria-hidden="true">
@@ -66,6 +71,52 @@
           <aside class="doc-sidebar"><div class="doc-list" id="docList"></div></aside>
           <article class="doc-page" id="docPage"></article>
         </div>
+        </div>
+        <section id="planContentPanel" class="content-types" role="tabpanel" aria-labelledby="planContentTab" hidden>
+          <div class="content-intro">
+            <div class="doc-eyebrow">HarmoQ / CONTENT PLANNING</div>
+            <h2>投稿コンテンツ案</h2>
+            <p>九大祭に向けて、どんな投稿をしていくか考えるためのページです！</p>
+            <p>下に今考えている投稿案をまとめています。いいと思った案には👍、あまり必要ないと思った案には👎を押してください。</p>
+            <p>コメントで意見を書いたり、新しい投稿案を追加したりすることもできます！</p>
+            <p>まだ確定ではないので、みんなで相談しながら決めていけたら嬉しいです。</p>
+            <small>※ここにある案は現時点での候補です。投票結果だけで投稿内容が決まるわけではありません。</small>
+            <small>同じ投票ボタンをもう一度押すと、票を取り消せます。</small>
+          </div>
+          <div id="contentConnection" class="mode-note" role="status" aria-live="polite">共有データを読み込み中…</div>
+          <div class="content-member-panel" id="contentMemberPanel">
+            <form id="contentLoginForm" class="content-login-form">
+              <strong>広報メンバーとしてログイン</strong>
+              <label>メールアドレス<input name="email" type="email" autocomplete="username" required></label>
+              <label>パスワード<input name="password" type="password" autocomplete="current-password" required></label>
+              <button class="btn primary" type="submit">ログイン</button>
+            </form>
+            <div id="contentSignedIn" hidden><strong id="contentMemberName"></strong>として参加中 <button class="btn small ghost" id="contentLogout" type="button">ログアウト</button></div>
+            <p id="contentAuthError" class="content-error" role="alert" hidden></p>
+          </div>
+          <div class="content-toolbar">
+            <div class="content-summary" id="contentSummary" aria-live="polite"></div>
+            <div class="content-tools">
+              <label>表示 <select id="contentFilter"><option value="all">すべて</option><option value="traditional">例年の投稿</option><option value="new">今年追加したい投稿</option><option value="community">みんなからの提案</option></select></label>
+              <label>並び順 <select id="contentSort"><option value="default">標準</option><option value="upvotes">👍 が多い順</option><option value="discussion">コメントが多い順</option><option value="newest">新しい提案順</option></select></label>
+              <button class="btn primary" id="contentAddButton" type="button">＋ 新しい投稿案を追加</button>
+              <button class="btn small ghost" id="contentRefreshButton" type="button">更新</button>
+            </div>
+          </div>
+          <form id="contentProposalForm" class="content-proposal-form" hidden>
+            <h3 id="contentProposalHeading">新しい投稿案</h3>
+            <input type="hidden" id="contentProposalId">
+            <div class="form-row"><label for="contentProposalTitle">投稿案のタイトル</label><input id="contentProposalTitle" maxlength="80" required placeholder="例：バンドメンバーへのインタビュー"></div>
+            <div class="form-row"><label for="contentProposalDescription">説明</label><textarea id="contentProposalDescription" maxlength="1200" required placeholder="どんな投稿か、何を伝えたいか"></textarea></div>
+            <fieldset class="content-format-field"><legend>投稿形式（複数選択可）</legend><label><input type="checkbox" value="画像投稿">画像投稿</label><label><input type="checkbox" value="カルーセル">カルーセル</label><label><input type="checkbox" value="リール・動画">リール・動画</label><label><input type="checkbox" value="ストーリーズ">ストーリーズ</label><label><input type="checkbox" value="その他">その他</label><label><input type="checkbox" value="動画">動画</label><label><input type="checkbox" value="画像">画像</label><label><input type="checkbox" value="リール">リール</label></fieldset>
+            <div class="form-row" id="contentPriorityRow" hidden><label for="contentProposalPriority">優先度（管理者）</label><select id="contentProposalPriority"><option value="必須">必須</option><option value="例年実施">例年実施</option><option value="追加候補">追加候補</option><option value="余裕があれば">余裕があれば</option><option value="提案">提案</option></select></div>
+            <div class="form-row"><label for="contentProposalExample">投稿例・アイデア（任意）</label><textarea id="contentProposalExample" maxlength="300"></textarea></div>
+            <p id="contentProposalAuthor"></p>
+            <p id="contentFormError" class="content-error" role="alert" hidden></p>
+            <div class="content-form-actions"><button class="btn primary" id="contentProposalSubmit" type="submit">この案を追加する</button><button class="btn ghost" id="contentProposalCancel" type="button">キャンセル</button></div>
+          </form>
+          <div id="contentSections" class="content-sections"></div>
+        </section>
       </section>
 
       <section class="view" id="view-ideas">
