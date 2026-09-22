@@ -8,6 +8,11 @@ export function validComment(body) {
   return trimmed.length > 0 && trimmed.length <= 600;
 }
 
+export function validNickname(value) {
+  const trimmed = String(value ?? '').trim();
+  return trimmed.length > 0 && trimmed.length <= 40;
+}
+
 export function validProposal(values) {
   return values.title.length > 0 && values.title.length <= 80
     && values.description.length > 0 && values.description.length <= 1200

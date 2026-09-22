@@ -117,35 +117,8 @@ export async function saveZoomPoll(poll) {
 
 export function cloudEnabled() { return ready; }
 
-function requireContentMember() {
-  if (!ready || !auth.currentUser || auth.currentUser.isAnonymous) throw new Error('広報メンバーとしてログインしてください。');
-  return auth.currentUser.uid;
-}
-
-export async function getContentMember() {
-  if (!ready || !auth.currentUser || auth.currentUser.isAnonymous) return null;
-  const snap = await firebase.storeMod.getDoc(roomDoc('members', auth.currentUser.uid));
-  return snap.exists() && snap.data().active === true
-    ? { uid: auth.currentUser.uid, ...snap.data() } : null;
-}
-
 export function getContentIdentity() {
   return ready && auth.currentUser ? { uid: auth.currentUser.uid, anonymous: auth.currentUser.isAnonymous } : null;
-}
-
-export async function signInContentMember(email, password) {
-  if (!ready) throw new Error('Firebaseに接続できません。');
-  await firebase.authMod.signInWithEmailAndPassword(auth, email, password);
-  const member = await getContentMember();
-  if (member) return member;
-  await signOutContentMember();
-  throw new Error('このアカウントは広報メンバーとして登録されていません。');
-}
-
-export async function signOutContentMember() {
-  if (!ready) return;
-  await firebase.authMod.signOut(auth);
-  await firebase.authMod.signInAnonymously(auth);
 }
 
 export function listenContentCollection(name, onData, onError) {
@@ -156,7 +129,7 @@ export function listenContentCollection(name, onData, onError) {
 }
 
 export async function seedContentTypes(items) {
-  const uid = requireContentMember();
+  const uid = requireContentIdentity();
   const store = firebase.storeMod;
   for (const item of items) {
     const ref = roomDoc('contentTypes', item.id);
@@ -173,7 +146,7 @@ export async function seedContentTypes(items) {
 }
 
 export async function voteContentType(contentTypeId, desiredVote) {
-  const uid = requireContentMember(), store = firebase.storeMod;
+  const uid = requireContentIdentity(), store = firebase.storeMod;
   const ref = roomDoc('contentVotes', `${contentTypeId}_${uid}`);
   await store.runTransaction(db, async transaction => {
     const snap = await transaction.get(ref);
@@ -183,22 +156,22 @@ export async function voteContentType(contentTypeId, desiredVote) {
   });
 }
 
-export async function addContentComment(contentTypeId, body, member) {
-  requireContentMember();
+export async function addContentComment(contentTypeId, body, nickname) {
+  const uid = requireContentIdentity();
   const store = firebase.storeMod;
   await store.addDoc(roomCollection('contentComments'), {
-    contentTypeId, userId: member.uid, authorName: member.displayName, body,
+    contentTypeId, userId: uid, authorName: nickname, body,
     createdAt: store.serverTimestamp(), updatedAt: store.serverTimestamp(), deletedAt: null
   });
 }
 
 export async function editContentComment(id, body) {
-  requireContentMember();
+  requireContentIdentity();
   await firebase.storeMod.updateDoc(roomDoc('contentComments', id), { body, updatedAt: firebase.storeMod.serverTimestamp() });
 }
 
 export async function removeContentComment(id) {
-  requireContentMember();
+  requireContentIdentity();
   await firebase.storeMod.updateDoc(roomDoc('contentComments', id), { deletedAt: firebase.storeMod.serverTimestamp(), updatedAt: firebase.storeMod.serverTimestamp() });
 }
 

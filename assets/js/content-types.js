@@ -1,10 +1,10 @@
 import {
-  cloudEnabled, getContentMember, getContentIdentity, signInContentMember, signOutContentMember,
+  cloudEnabled, getContentIdentity,
   listenContentCollection, seedContentTypes, voteContentType, addContentComment,
   editContentComment, removeContentComment, addContentProposal,
   editContentType, archiveContentType
 } from './cloud.js';
-import { validComment, validProposal } from './content-types-model.js';
+import { validComment, validNickname, validProposal } from './content-types-model.js';
 
 const $ = selector => document.querySelector(selector);
 const escapeHtml = value => String(value ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#039;');
@@ -14,7 +14,9 @@ const categories = [
   { id:'community', title:'みんなからの提案', description:'広報メンバーが新しく持ち寄った案' }
 ];
 const seedIds = ['festival-announcement','stage-band-introduction','timetable','venue-guide','flyer-and-parka','countdown','staff-introduction','festival-recap','performance-clips','harmoq-acappella-introduction','important-info-teaser','rehearsal-behind-scenes'];
-let member = null;
+let nickname = localStorage.getItem('festivalNotebookContentNicknameV1') || '';
+let nicknamePending = null;
+let nicknameResolver = null;
 let types = [], votes = [], comments = [];
 let seedPreview = [];
 let subscriptions = [];
@@ -36,20 +38,30 @@ function fail(error) {
   setMessage(message, true);
   render();
 }
-function requireMember() {
-  if (member) return true;
-  $('#contentAuthError').textContent = '投票・コメント・提案には広報メンバーとしてのログインが必要です。';
-  $('#contentAuthError').hidden = false;
-  $('#contentLoginForm input[name="email"]').focus();
-  return false;
-}
-function updateMemberPanel() {
-  $('#contentLoginForm').hidden = !!member;
-  $('#contentSignedIn').hidden = !member;
-  $('#contentMemberName').textContent = member?.displayName || '';
-  $('#contentProposalAuthor').textContent = member ? `ログイン中：${member.displayName}` : 'ログイン不要で追加できます。';
-  $('#contentAuthError').hidden = true;
+function renderNickname() {
+  $('#contentNicknameStatus').innerHTML = nickname
+    ? `ニックネーム：<strong>${escapeHtml(nickname)}</strong> <button type="button" id="contentChangeNickname">変更</button>`
+    : '初めて参加するときに、ニックネームだけ入力してください。メールアドレスやパスワードは不要です。';
+  $('#contentChangeNickname')?.addEventListener('click', () => { $('#contentMemberPanel').hidden = false; $('#contentNickname').value = nickname; $('#contentNickname').focus(); $('#contentNickname').select(); });
+  $('#contentProposalAuthor').textContent = nickname ? `提案者：${nickname}` : '';
   render();
+}
+function requireNickname() {
+  if (nickname) return Promise.resolve(nickname);
+  if (!getContentIdentity()) { setMessage('Firebaseに接続できません。後ほどもう一度お試しください。', true); return Promise.resolve(null); }
+  if (nicknamePending) return nicknamePending;
+  $('#contentMemberPanel').hidden = false;
+  $('#contentMemberPanel').scrollIntoView({ behavior:'smooth', block:'center' });
+  $('#contentNickname').focus();
+  nicknamePending = new Promise(resolve => { nicknameResolver = resolve; });
+  return nicknamePending;
+}
+function finishNickname(value) {
+  $('#contentMemberPanel').hidden = true;
+  if (value) { nickname = value; localStorage.setItem('festivalNotebookContentNicknameV1', value); renderNickname(); }
+  nicknameResolver?.(value || null);
+  nicknameResolver = null;
+  nicknamePending = null;
 }
 function startListening() {
   subscriptions.forEach(stop => stop());
@@ -74,9 +86,9 @@ function dateLabel(value) { const time = timestamp(value); return time ? new Int
 
 function renderCard(item, number) {
   const cardVotes = votesFor(item.id), cardComments = visibleComments(item.id);
-  const mine = cardVotes.find(vote => vote.userId === member?.uid)?.vote;
+  const mine = cardVotes.find(vote => vote.userId === getContentIdentity()?.uid)?.vote;
   const identity = getContentIdentity();
-  const canEdit = !item.previewOnly && !!identity && (member?.role === 'admin' || (item.category === 'community' && item.createdBy === identity.uid));
+  const canEdit = !item.previewOnly && !!identity && item.category === 'community' && item.createdBy === identity.uid;
   const isOpen = openComments.has(item.id);
   return `<article class="content-card" data-id="${escapeHtml(item.id)}">
     <div class="content-card-top"><span class="content-number">${number ? String(number).padStart(2,'0') : '＋'}</span><span class="content-priority">${escapeHtml(item.priority)}</span></div>
@@ -93,18 +105,23 @@ function renderCard(item, number) {
     </div>
     ${canEdit ? `<div class="content-owner-actions"><button type="button" data-action="edit-type">編集</button><button type="button" data-action="archive-type">アーカイブ</button></div>` : ''}
     ${isOpen ? `<div class="content-comments">
-      ${cardComments.length ? cardComments.map(comment => `<div class="content-comment" data-comment-id="${escapeHtml(comment.id)}"><div><strong>${escapeHtml(comment.authorName)}</strong><time>${escapeHtml(dateLabel(comment.createdAt))}</time></div><p>${escapeHtml(comment.body).replaceAll('\n','<br>')}</p>${member && (member.uid === comment.userId || member.role === 'admin') ? `<div class="content-owner-actions">${member.uid === comment.userId ? '<button type="button" data-action="edit-comment">編集</button>' : ''}<button type="button" data-action="delete-comment">削除</button></div>` : ''}</div>`).join('') : '<p class="content-empty">まだコメントはありません。</p>'}
+      ${cardComments.length ? cardComments.map(comment => `<div class="content-comment" data-comment-id="${escapeHtml(comment.id)}"><div><strong>${escapeHtml(comment.authorName)}</strong><time>${escapeHtml(dateLabel(comment.createdAt))}</time></div><p>${escapeHtml(comment.body).replaceAll('\n','<br>')}</p>${identity?.uid === comment.userId ? '<div class="content-owner-actions"><button type="button" data-action="edit-comment">編集</button><button type="button" data-action="delete-comment">削除</button></div>' : ''}</div>`).join('') : '<p class="content-empty">まだコメントはありません。</p>'}
       ${item.previewOnly ? '' : `<form class="content-comment-form" data-comment-form="${escapeHtml(item.id)}"><label for="comment-${escapeHtml(item.id)}">意見を追加</label><textarea id="comment-${escapeHtml(item.id)}" maxlength="600" placeholder="この案について意見を書いてね！">${escapeHtml(commentDrafts.get(item.id) || '')}</textarea><button class="btn small primary" type="submit">コメントする</button></form>`}
     </div>` : ''}
   </article>`;
 }
 
 function render() {
-  const activeTypes = types.filter(item => !item.deletedAt);
+  const seedById = new Map(seedPreview.map(item => [item.id, item]));
+  const activeTypes = types.filter(item => !item.deletedAt).map(item => {
+    const canonical = seedById.get(item.id);
+    return canonical ? { ...item, title:canonical.title, description:canonical.description, category:canonical.category, formats:canonical.formats, priority:canonical.priority, example:canonical.example || '' } : item;
+  });
   const databaseIds = new Set(types.map(item => item.id));
   seedPreview.filter(item => !databaseIds.has(item.id)).forEach(item => activeTypes.push({ ...item, previewOnly:true }));
   const visibleIds = new Set(activeTypes.map(item => item.id));
-  const votedCount = member ? new Set(votes.filter(vote => vote.userId === member.uid && visibleIds.has(vote.contentTypeId)).map(vote => vote.contentTypeId)).size : 0;
+  const uid = getContentIdentity()?.uid;
+  const votedCount = uid ? new Set(votes.filter(vote => vote.userId === uid && visibleIds.has(vote.contentTypeId)).map(vote => vote.contentTypeId)).size : 0;
   $('#contentSummary').innerHTML = `<span>投稿案：<b>${activeTypes.length}</b>件</span><span>投票済み：<b>${votedCount}</b>件</span><span>新しい提案：<b>${activeTypes.filter(item => item.category === 'community').length}</b>件</span>`;
   if (!Object.values(loaded).every(Boolean) && !seedPreview.length) { $('#contentSections').innerHTML = '<div class="empty">投稿案を読み込み中…</div>'; return; }
   const filter = $('#contentFilter').value, sort = $('#contentSort').value;
@@ -128,9 +145,10 @@ function defaultOrder(a,b) {
   return timestamp(b.createdAt) - timestamp(a.createdAt);
 }
 
-function openProposal(item = null) {
+async function openProposal(item = null) {
   if (!cloudEnabled() || !getContentIdentity()) { setMessage('Firebaseに接続できません。後ほどもう一度お試しください。', true); return; }
   if (item?.previewOnly) return;
+  if (!await requireNickname()) return;
   $('#contentProposalForm').hidden = false;
   $('#contentProposalHeading').textContent = item ? '投稿案を編集' : '新しい投稿案';
   $('#contentProposalSubmit').textContent = item ? '変更を保存する' : 'この案を追加する';
@@ -138,10 +156,6 @@ function openProposal(item = null) {
   $('#contentProposalTitle').value = item?.title || '';
   $('#contentProposalDescription').value = item?.description || '';
   $('#contentProposalExample').value = item?.example || '';
-  $('#contentProposalAuthorName').value = item?.authorName === '匿名' ? '' : (item?.authorName || member?.displayName || '');
-  $('#contentProposalAuthorName').disabled = !!item;
-  $('#contentPriorityRow').hidden = !(item && member?.role === 'admin');
-  $('#contentProposalPriority').value = item?.priority || '提案';
   document.querySelectorAll('.content-format-field input').forEach(input => { input.checked = !!item?.formats?.includes(input.value); });
   $('#contentFormError').hidden = true;
   $('#contentProposalForm').scrollIntoView({ behavior:'smooth', block:'start' });
@@ -152,16 +166,18 @@ function closeProposal() { $('#contentProposalForm').hidden = true; $('#contentP
 async function handleCardClick(event) {
   const button = event.target.closest('button[data-action]');
   if (!button || pending) return;
-  const card = button.closest('.content-card'), item = types.find(type => type.id === card?.dataset.id);
+  const card = button.closest('.content-card');
+  const item = types.find(type => type.id === card?.dataset.id)
+    || (seedPreview.find(type => type.id === card?.dataset.id) ? { ...seedPreview.find(type => type.id === card?.dataset.id), previewOnly:true } : null);
   if (!item) return;
   const action = button.dataset.action;
   if (action === 'comments') { openComments.has(item.id) ? openComments.delete(item.id) : openComments.add(item.id); render(); return; }
-  if (item.previewOnly) return;
-  if (['vote-up','vote-down','edit-comment','delete-comment'].includes(action) && !requireMember()) return;
+  if (item.previewOnly && action !== 'comments') return;
   try {
     pending = true;
+    if (!await requireNickname()) return;
     if (action === 'vote-up' || action === 'vote-down') await voteContentType(item.id, action === 'vote-up' ? 1 : -1);
-    if (action === 'edit-type') openProposal(item);
+    if (action === 'edit-type') await openProposal(item);
     if (action === 'archive-type' && confirm(`「${item.title}」をアーカイブしますか？投票やコメントは保存され、一覧からは非表示になります。`)) await archiveContentType(item.id);
     if (action === 'edit-comment') {
       const comment = comments.find(entry => entry.id === button.closest('.content-comment')?.dataset.commentId);
@@ -176,10 +192,10 @@ async function handleCommentSubmit(event) {
   const form = event.target.closest('.content-comment-form');
   if (!form) return;
   event.preventDefault();
-  if (!requireMember() || pending) return;
+  if (pending) return;
   const body = form.querySelector('textarea').value.trim();
   if (!validComment(body)) { setMessage('コメントは1〜600文字で入力してください。', true); return; }
-  try { pending = true; await addContentComment(form.dataset.commentForm, body, member); commentDrafts.delete(form.dataset.commentForm); form.reset(); }
+  try { pending = true; if (!await requireNickname()) return; await addContentComment(form.dataset.commentForm, body, nickname); commentDrafts.delete(form.dataset.commentForm); form.reset(); }
   catch(error) { fail(error); }
   finally { pending = false; }
 }
@@ -193,9 +209,8 @@ async function handleProposalSubmit(event) {
   try {
     pending = true;
     const id = $('#contentProposalId').value;
-    if (id && member?.role === 'admin') values.priority = $('#contentProposalPriority').value;
     if (id) await editContentType(id, values);
-    else await addContentProposal(values, $('#contentProposalAuthorName').value.trim() || member?.displayName || '匿名');
+    else await addContentProposal(values, nickname);
     closeProposal();
     setMessage('投稿案を保存しました。');
   } catch(error) { $('#contentFormError').textContent = error?.code === 'permission-denied' ? '保存できませんでした。Firebaseの新しいFirestoreルールを公開してください。' : (error.message || '保存できませんでした。'); $('#contentFormError').hidden = false; }
@@ -215,28 +230,21 @@ export async function initContentTypes() {
     const form = event.target.closest('.content-comment-form');
     if (form) commentDrafts.set(form.dataset.commentForm, event.target.value);
   });
-  $('#contentLoginForm').addEventListener('submit', async event => {
+  $('#contentNicknameForm').addEventListener('submit', event => {
     event.preventDefault();
-    const form = event.currentTarget;
-    const button = form.querySelector('button'); button.disabled = true;
-    try {
-      member = await signInContentMember(form.elements.namedItem('email').value.trim(), form.elements.namedItem('password').value);
-      form.reset(); updateMemberPanel();
-      if (member.role === 'admin') await seedStarterCards();
-    } catch(error) { $('#contentAuthError').textContent = error.message || 'ログインできませんでした。'; $('#contentAuthError').hidden = false; }
-    finally { button.disabled = false; }
+    const value = $('#contentNickname').value.trim();
+    if (!validNickname(value)) { setMessage('ニックネームは1〜40文字で入力してください。', true); return; }
+    finishNickname(value);
   });
-  $('#contentLogout').addEventListener('click', async () => {
-    try { await signOutContentMember(); member = null; closeProposal(); updateMemberPanel(); }
-    catch(error) { fail(error); }
-  });
+  $('#contentNicknameCancel').addEventListener('click', () => finishNickname(null));
   try {
     const response = await fetch('./data/content-types-seed.json', { cache:'no-store' });
     if (response.ok) seedPreview = await response.json();
   } catch(error) { console.error('Could not load starter cards', error); }
-  if (!cloudEnabled()) { setMessage('Firebaseに接続できません。投稿案は見られますが、共有・保存は利用できません。', true); updateMemberPanel(); return; }
-  try { member = await getContentMember(); updateMemberPanel(); startListening(); if (member?.role === 'admin') await seedStarterCards(); }
-  catch(error) { fail(error); }
+  renderNickname();
+  if (!cloudEnabled()) { setMessage('Firebaseに接続できません。投稿案は見られますが、共有・保存は利用できません。', true); return; }
+  startListening();
+  void seedStarterCards();
 }
 
 async function seedStarterCards() {

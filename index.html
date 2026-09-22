@@ -93,25 +93,22 @@
               <button class="btn small ghost" id="contentRefreshButton" type="button">更新</button>
             </div>
           </div>
-          <div class="content-member-panel" id="contentMemberPanel">
-            <form id="contentLoginForm" class="content-login-form">
-              <strong>投票・コメントには広報メンバーとしてログイン（新しい投稿案の追加はログイン不要）</strong>
-              <label>メールアドレス<input name="email" type="email" autocomplete="username" required></label>
-              <label>パスワード<input name="password" type="password" autocomplete="current-password" required></label>
-              <button class="btn primary" type="submit">ログイン</button>
+          <div class="content-member-panel" id="contentMemberPanel" hidden>
+            <form id="contentNicknameForm" class="content-login-form">
+              <strong>ニックネームを入力すると、投票・コメント・投稿案の追加ができます。</strong>
+              <label>ニックネーム<input id="contentNickname" name="nickname" maxlength="40" autocomplete="nickname" required placeholder="例：まなみ"></label>
+              <button class="btn primary" type="submit">この名前で続ける</button>
+              <button class="btn ghost" id="contentNicknameCancel" type="button">キャンセル</button>
             </form>
-            <div id="contentSignedIn" hidden><strong id="contentMemberName"></strong>として参加中 <button class="btn small ghost" id="contentLogout" type="button">ログアウト</button></div>
-            <p id="contentAuthError" class="content-error" role="alert" hidden></p>
           </div>
+          <p id="contentNicknameStatus" class="content-nickname-status"></p>
           <form id="contentProposalForm" class="content-proposal-form" hidden>
             <h3 id="contentProposalHeading">新しい投稿案</h3>
             <input type="hidden" id="contentProposalId">
             <div class="form-row"><label for="contentProposalTitle">投稿案のタイトル</label><input id="contentProposalTitle" maxlength="80" required placeholder="例：バンドメンバーへのインタビュー"></div>
             <div class="form-row"><label for="contentProposalDescription">説明</label><textarea id="contentProposalDescription" maxlength="1200" required placeholder="どんな投稿か、何を伝えたいか"></textarea></div>
             <fieldset class="content-format-field"><legend>投稿形式（複数選択可）</legend><label><input type="checkbox" value="画像投稿">画像投稿</label><label><input type="checkbox" value="カルーセル">カルーセル</label><label><input type="checkbox" value="リール・動画">リール・動画</label><label><input type="checkbox" value="ストーリーズ">ストーリーズ</label><label><input type="checkbox" value="その他">その他</label><label><input type="checkbox" value="動画">動画</label><label><input type="checkbox" value="画像">画像</label><label><input type="checkbox" value="リール">リール</label></fieldset>
-            <div class="form-row" id="contentPriorityRow" hidden><label for="contentProposalPriority">優先度（管理者）</label><select id="contentProposalPriority"><option value="必須">必須</option><option value="例年実施">例年実施</option><option value="追加候補">追加候補</option><option value="余裕があれば">余裕があれば</option><option value="提案">提案</option></select></div>
             <div class="form-row"><label for="contentProposalExample">投稿例・アイデア（任意）</label><textarea id="contentProposalExample" maxlength="300"></textarea></div>
-            <div class="form-row"><label for="contentProposalAuthorName">提案者名（任意）</label><input id="contentProposalAuthorName" maxlength="60" placeholder="空欄なら匿名"></div>
             <p id="contentProposalAuthor"></p>
             <p id="contentFormError" class="content-error" role="alert" hidden></p>
             <div class="content-form-actions"><button class="btn primary" id="contentProposalSubmit" type="submit">この案を追加する</button><button class="btn ghost" id="contentProposalCancel" type="button">キャンセル</button></div>

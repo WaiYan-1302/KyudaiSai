@@ -1,17 +1,11 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    function memberPath(roomId) {
-      return /databases/$(database)/documents/rooms/$(roomId)/members/$(request.auth.uid);
+    function isStarterId(contentId) {
+      return contentId in ['festival-announcement','stage-band-introduction','timetable','venue-guide','flyer-and-parka','countdown','staff-introduction','festival-recap','performance-clips','harmoq-acappella-introduction','important-info-teaser','rehearsal-behind-scenes'];
     }
-    function isMember(roomId) {
-      return request.auth != null
-             && request.auth.token.firebase.sign_in_provider == 'password'
-             && exists(memberPath(roomId))
-             && get(memberPath(roomId)).data.active == true;
-    }
-    function isAdmin(roomId) {
-      return isMember(roomId) && get(memberPath(roomId)).data.role == 'admin';
+    function isTraditionalStarterId(contentId) {
+      return contentId in ['festival-announcement','stage-band-introduction','timetable','venue-guide','flyer-and-parka','countdown','staff-introduction','festival-recap'];
     }
     function validContentType(d) {
       return d.keys().hasOnly(['title','description','category','formats','priority','example','createdBy','authorName','createdAt','updatedAt','deletedAt'])
@@ -24,11 +18,6 @@ service cloud.firestore {
              && d.priority in ['必須','例年実施','追加候補','余裕があれば','提案']
              && d.createdBy is string && d.authorName is string && d.authorName.size() <= 60;
     }
-    match /rooms/{roomId}/members/{memberId} {
-      allow get: if request.auth != null && (request.auth.uid == memberId || isAdmin(roomId));
-      allow list: if isAdmin(roomId);
-      allow write: if false; // Admin provisions members in Firebase Console / Admin SDK.
-    }
     match /rooms/{roomId}/contentTypes/{contentId} {
       allow read: if true;
       allow create: if request.auth != null && validContentType(request.resource.data)
@@ -37,12 +26,11 @@ service cloud.firestore {
                     && request.resource.data.updatedAt == request.time
                     && request.resource.data.deletedAt == null
                     && ((request.resource.data.category == 'community'
-                         && !(contentId in ['festival-announcement','stage-band-introduction','timetable','venue-guide','flyer-and-parka','countdown','staff-introduction','festival-recap','performance-clips','harmoq-acappella-introduction','important-info-teaser','rehearsal-behind-scenes'])
+                         && !isStarterId(contentId)
                          && request.resource.data.priority == '提案'
                          && request.resource.data.authorName.size() > 0)
-                        || (isAdmin(roomId)
-                            && contentId in ['festival-announcement','stage-band-introduction','timetable','venue-guide','flyer-and-parka','countdown','staff-introduction','festival-recap','performance-clips','harmoq-acappella-introduction','important-info-teaser','rehearsal-behind-scenes']
-                            && request.resource.data.category in ['traditional','new']
+                        || (isStarterId(contentId)
+                            && request.resource.data.category == (isTraditionalStarterId(contentId) ? 'traditional' : 'new')
                             && request.resource.data.authorName == 'HarmoQ広報'));
       allow update: if request.auth != null && validContentType(request.resource.data)
                     && resource.data.deletedAt == null
@@ -52,17 +40,15 @@ service cloud.firestore {
                     && request.resource.data.authorName == resource.data.authorName
                     && request.resource.data.updatedAt == request.time
                     && (request.resource.data.deletedAt == resource.data.deletedAt || request.resource.data.deletedAt == request.time)
-                    && ((isAdmin(roomId)
-                         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title','description','formats','priority','example','deletedAt','updatedAt']))
-                        || (resource.data.category == 'community'
-                            && resource.data.createdBy == request.auth.uid
-                            && request.resource.data.priority == resource.data.priority
-                            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title','description','formats','example','deletedAt','updatedAt'])));
+                    && resource.data.category == 'community'
+                    && resource.data.createdBy == request.auth.uid
+                    && request.resource.data.priority == resource.data.priority
+                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title','description','formats','example','deletedAt','updatedAt']);
       allow delete: if false;
     }
     match /rooms/{roomId}/contentVotes/{voteId} {
       allow read: if true;
-      allow create: if isMember(roomId)
+      allow create: if request.auth != null
                     && request.resource.data.keys().hasOnly(['contentTypeId','userId','vote','createdAt','updatedAt'])
                     && request.resource.data.userId == request.auth.uid
                     && voteId == request.resource.data.contentTypeId + '_' + request.auth.uid
@@ -71,30 +57,31 @@ service cloud.firestore {
                     && request.resource.data.vote in [1,-1]
                     && request.resource.data.createdAt == request.time
                     && request.resource.data.updatedAt == request.time;
-      allow update: if isMember(roomId) && resource.data.userId == request.auth.uid
+      allow update: if request.auth != null && resource.data.userId == request.auth.uid
                     && request.resource.data.userId == resource.data.userId
                     && request.resource.data.contentTypeId == resource.data.contentTypeId
                     && request.resource.data.createdAt == resource.data.createdAt
                     && request.resource.data.vote in [1,-1]
                     && request.resource.data.updatedAt == request.time
                     && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['vote','updatedAt']);
-      allow delete: if isMember(roomId) && resource.data.userId == request.auth.uid;
+      allow delete: if request.auth != null && resource.data.userId == request.auth.uid;
     }
     match /rooms/{roomId}/contentComments/{commentId} {
       allow read: if true;
-      allow create: if isMember(roomId)
+      allow create: if request.auth != null
                     && request.resource.data.keys().hasOnly(['contentTypeId','userId','authorName','body','createdAt','updatedAt','deletedAt'])
                     && exists(/databases/$(database)/documents/rooms/$(roomId)/contentTypes/$(request.resource.data.contentTypeId))
                     && get(/databases/$(database)/documents/rooms/$(roomId)/contentTypes/$(request.resource.data.contentTypeId)).data.deletedAt == null
                     && request.resource.data.userId == request.auth.uid
-                    && request.resource.data.authorName == get(memberPath(roomId)).data.displayName
+                    && request.resource.data.authorName is string
+                    && request.resource.data.authorName.size() > 0 && request.resource.data.authorName.size() <= 40
                     && request.resource.data.body is string
                     && request.resource.data.body.size() > 0 && request.resource.data.body.size() <= 600
                     && request.resource.data.createdAt == request.time
                     && request.resource.data.updatedAt == request.time
                     && request.resource.data.deletedAt == null;
-      allow update: if isMember(roomId) && resource.data.deletedAt == null
-                    && (resource.data.userId == request.auth.uid || isAdmin(roomId))
+      allow update: if request.auth != null && resource.data.deletedAt == null
+                    && resource.data.userId == request.auth.uid
                     && request.resource.data.contentTypeId == resource.data.contentTypeId
                     && request.resource.data.userId == resource.data.userId
                     && request.resource.data.authorName == resource.data.authorName
@@ -103,8 +90,7 @@ service cloud.firestore {
                     && request.resource.data.body.size() > 0 && request.resource.data.body.size() <= 600
                     && request.resource.data.updatedAt == request.time
                     && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['body','deletedAt','updatedAt'])
-                    && (request.resource.data.deletedAt == null || request.resource.data.deletedAt == request.time)
-                    && (resource.data.userId == request.auth.uid || request.resource.data.body == resource.data.body);
+                    && (request.resource.data.deletedAt == null || request.resource.data.deletedAt == request.time);
       allow delete: if false;
     }
     match /rooms/{roomId}/ideas/{ideaId} {
