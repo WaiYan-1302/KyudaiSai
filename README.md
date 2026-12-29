@@ -150,6 +150,10 @@ firestore.rules            recommended Firestore rules
 docs/                      optional PDFs/resources
 ```
 
+## Maintainer workflow
+
+For local preview, content ownership, publishing Admin edits, and checking shared features, see the [maintainer guide](docs/maintainer-guide.md).
+
 ## Notes
 
 - Do not open `index.html` directly with `file://`; browsers may block JSON loading. Use GitHub Pages or a local HTTP server.
